@@ -3,3 +3,7 @@ target/
 logs/
 *.class
 *.log
+campus-book-trade1/
+tomcat9-cbt/
+*.docx
+demo_*.png
