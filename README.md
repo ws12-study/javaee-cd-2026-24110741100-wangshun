@@ -96,6 +96,7 @@ http://localhost:8080/SysAdmin
 - 已安装 Docker 与 Docker Compose（Docker Desktop 自带 Compose）
 - 能联网（多阶段 `Dockerfile` 会在**容器内**用 Maven 自动编译 `SysAdmin.war`，首次构建需访问 Maven 中央仓库下载依赖，耗时几分钟）
 - 项目根目录存在 `sql/init.sql`（建库 / 建表 / 初始数据已就绪，**无需改动**）
+- 更详细的、面向未参与开发者的部署步骤见根目录 [`DEPLOY.md`](DEPLOY.md)
 
 ### 关于 `sql/init.sql`
 
@@ -172,3 +173,7 @@ docker compose down -v           # 停止并删除容器及数据卷（清空数
 - **连接不上 MySQL**：检查 `JDBC_URL` 主机是否为 `mysql`（不是 `localhost`）；确认 `web` 与 `mysql` 在同一网络 `sysadmin-net`；查看 `docker compose logs mysql` 是否初始化成功。
 - **密码错误**：确认 `init.sql` 中 `ALTER USER ... BY 'xxx'` 的密码与 `docker-compose.yml` 的 `JDBC_PASSWORD` 完全一致。
 - **SQL 未执行/表不存在**：`/docker-entrypoint-initdb.d/` 下的脚本**仅在数据库数据目录为空（首次启动）时执行**；若已初始化过，请删除数据卷 `docker compose down -v` 后重新 `up`。
+
+## 六、配对部署验证
+
+本项目已由张婷婷在 Windows 11 环境下按 `DEPLOY.md` 完成独立部署验证。验证过程中暴露出两个此前忽略的问题：宿主机防火墙未放行 8080 端口，以及访问路径曾误写为 `/` 或 `/SysAdmin_war_exploded`。按文档放行端口并使用 WAR 实际上下文路径 `/SysAdmin` 后，浏览器可打开登录页并使用 `admin/admin123` 登录，用户管理、角色授权等核心功能均可用。搭档项目仓库：<https://github.com/ztt-maker/campus-book-trade1>；配对部署过程与截图见双方实验六报告，本仓库未单独创建 issue，相关登录日志可在系统首页“最近登录”中核对。
