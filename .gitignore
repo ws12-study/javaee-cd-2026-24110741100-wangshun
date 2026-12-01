@@ -5,5 +5,5 @@ logs/
 *.log
 campus-book-trade1/
 tomcat9-cbt/
-*.docx
+/*.docx
 demo_*.png
