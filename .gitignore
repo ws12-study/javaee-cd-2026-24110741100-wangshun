@@ -7,3 +7,11 @@ campus-book-trade1/
 tomcat9-cbt/
 /*.docx
 demo_*.png
+__pycache__/
+*.pyc
+da_analysis.py
+da_results.json
+final_run_output.txt
+generate_exp8.py
+generate_report.py
+paras.txt

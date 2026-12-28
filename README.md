@@ -177,3 +177,31 @@ docker compose down -v           # 停止并删除容器及数据卷（清空数
 ## 六、配对部署验证
 
 本项目已由张婷婷在 Windows 11 环境下按 `DEPLOY.md` 完成独立部署验证。验证过程中暴露出两个此前忽略的问题：宿主机防火墙未放行 8080 端口，以及访问路径曾误写为 `/` 或 `/SysAdmin_war_exploded`。按文档放行端口并使用 WAR 实际上下文路径 `/SysAdmin` 后，浏览器可打开登录页并使用 `admin/admin123` 登录，用户管理、角色授权等核心功能均可用。搭档项目仓库：<https://github.com/ztt-maker/campus-book-trade1>；配对部署过程与截图见双方实验六报告，本仓库未单独创建 issue，相关登录日志可在系统首页“最近登录”中核对。
+
+## 七、课程设计信息
+
+- **题目**：通用后台用户权限与数据字典系统（对应题目库"安全审计与运维支撑"类）
+- **抽题编号**：以本人《选题确认单》登记的编号为准
+- **学号 / 姓名**：24110741100 / 王顺
+
+## 八、目录说明
+
+| 目录/文件 | 内容 |
+| --- | --- |
+| `src/main/java/com/yourname/**` | 工程源码，按 `action / service / mapper / entity / interceptor / common` 分层 |
+| `src/main/webapp/**` | JSP 视图、样式与 `web.xml` |
+| `src/main/resources/**` | Spring、Struts2、MyBatis 映射与数据库配置 |
+| `sql/` | 建库建表脚本（`sysadmin_schema.sql`）、初始数据（`sysadmin_init_data.sql`）与 Docker 合并脚本（`init.sql`） |
+| `docs/需求/` | `需求规格说明书.md`（用例图、功能/非功能需求、异常流程、验收标准） |
+| `docs/设计/` | `架构设计说明书.md`、`数据库设计说明书.md`、`接口清单.md` |
+| `docs/` | 实验一至实验八报告与实验示例工程 |
+| `AI_LOG.md` | AI 协作留痕（逐条对应提交记录） |
+| `DEPLOY.md` | 面向他机从零复现的部署说明 |
+| `Dockerfile` / `docker-compose.yml` | Docker 一键部署配置 |
+
+## 九、AI 工具使用声明
+
+本项目为 AI 友好型课程设计，开发过程中使用了 **CodeBuddy（内置 Claude 模型）及 VS Code AI 编程插件**辅助完成：代码补全、语法与 API 查询、报错解释、架构与框架比选、需求拆解、数据库与接口设计草案、部署排障与文档撰写。
+
+- 所有实质性 AI 协作均在 [`AI_LOG.md`](AI_LOG.md) 中逐条记录（时间、工具、目的、提示要点、产出摘要、采纳与修改情况，含未采纳建议及原因），与 `git log` 提交记录对应。
+- 核心业务逻辑（认证鉴权、数据权限、密码策略与平滑升级、事务与日志）均由本人理解并可在答辩中解释调用链与设计取舍，不属于整包代做。
