@@ -8,17 +8,19 @@ SysAdmin 是一套基于经典 Java EE 技术栈开发的管理系统，采用 S
 
 ## 二、技术栈
 
-| 分类 | 技术 |
-| --- | --- |
-| 开发语言 | Java (JDK 8) |
-| Web 框架 | Struts2 |
-| 核心框架 | Spring |
-| 持久层 | MyBatis |
-| 数据库 | MySQL 8.0 |
-| 连接池 | Druid |
-| 构建工具 | Maven |
-| 运行容器 | Tomcat 9 |
-| 部署方式 | Docker / Docker Compose |
+| 分类 | 技术（版本） | 代码/配置位置 |
+| --- | --- | --- |
+| 开发语言 | Java 8（JDK 8，源码使用 `javax.*`） | `pom.xml` `<maven.compiler.source>1.8` |
+| Web 框架 | Struts2 2.5.33（替代 SpringMVC） | `src/main/resources/struts.xml`、`src/main/java/com/yourname/action/**` |
+| 核心框架 | Spring 5.3.31 | `src/main/resources/applicationContext.xml`、`src/main/java/com/yourname/service/**` |
+| 持久层 | MyBatis 3.5.14 + MyBatis-Spring 2.0.7 | `src/main/java/com/yourname/mapper/**`、`src/main/resources/com/yourname/mapper/*.xml` |
+| 数据库 | MySQL 8.0.33（驱动 8.0.33） | `sql/sysadmin_schema.sql`、`sql/init.sql`、`src/main/resources/jdbc.properties` |
+| 连接池 | Druid 1.2.20（启用 stat/wall/slf4j） | `applicationContext.xml` |
+| 构建工具 | Maven（WAR 打包） | `pom.xml` |
+| 运行容器 | Tomcat 9（Servlet 4.0） | `src/main/webapp/WEB-INF/web.xml`、`Dockerfile` |
+| 部署方式 | 本地 Tomcat / Docker Compose（mysql + web） | `README.md`、`DEPLOY.md`、`docker-compose.yml` |
+
+> **正式项目代码位置说明**：本系统正式源码统一位于 `src/main/java/com/yourname/**`，控制器为 Struts2 Action（`action` 包，配置见 `struts.xml`），并非 Servlet。`experiments/` 目录下的 `book-servlet-demo`、`hello-servlet` 为前期实验示例，不属于正式项目；正式数据库脚本为 `sql/init.sql`（含 13 张 `sys_*` 表），`experiments/book-servlet-demo/book_db.sql` 的 `book` 表为实验示例库，与正式系统无关。
 
 ## 三、本地正常部署说明
 
@@ -195,7 +197,8 @@ docker compose down -v           # 停止并删除容器及数据卷（清空数
 | `sql/` | 建库建表脚本（`sysadmin_schema.sql`）、初始数据（`sysadmin_init_data.sql`）与 Docker 合并脚本（`init.sql`） |
 | `docs/需求/` | `需求规格说明书.md`（用例图、功能/非功能需求、异常流程、验收标准） |
 | `docs/设计/` | `架构设计说明书.md`、`数据库设计说明书.md`、`接口清单.md` |
-| `docs/` | 实验一至实验八报告与实验示例工程 |
+| `docs/` | 实验一至实验八报告（docx）；正式项目文档位于 `docs/需求/`、`docs/设计/` |
+| `experiments/` | 前期实验示例工程（`book-servlet-demo`、`hello-servlet`），不属于正式项目代码，详见 `experiments/README.md` |
 | `AI_LOG.md` | AI 协作留痕（逐条对应提交记录） |
 | `DEPLOY.md` | 面向他机从零复现的部署说明 |
 | `Dockerfile` / `docker-compose.yml` | Docker 一键部署配置 |
@@ -205,5 +208,5 @@ docker compose down -v           # 停止并删除容器及数据卷（清空数
 本项目为 AI 友好型课程设计，开发过程中使用了 **豆包（Doubao）、DeepSeek、CodeBuddy 及 VS Code AI 编程插件**辅助：概念问答、环境与版本咨询、Git/GitHub 操作排查、文档大纲与文字润色、部署排障，以及课程设计文档整理与代码核对。
 
 - 全程约束：**不使用 AI 直接生成核心业务代码**；Servlet、Filter、HttpSession、EL/JSTL 及课程设计核心业务逻辑由本人编写、调试验证，项目使用 `javax.*` 包（JDK 8 / Tomcat 9），保证可复现、可审查。
-- 所有实质性 AI 协作均在 [`AI_LOG.md`](AI_LOG.md) 中逐条记录（时间、工具、目的、提示要点、产出摘要、采纳与修改情况，含未采纳建议及原因），包括 DeepSeek 11 轮框架咨询记录及未采纳 Spring Boot、Jakarta EE + WildFly 建议的原因。
+- 所有实质性 AI 协作均在 [`AI_LOG.md`](AI_LOG.md) 中逐条记录（时间、工具、目的、提示要点、产出摘要、采纳与修改情况，含未采纳建议及原因），包括 DeepSeek 11 轮框架咨询记录、未采纳 Spring Boot/Jakarta EE + WildFly 建议的原因，以及开发部署阶段的故障排查记录。
 - 核心业务逻辑（认证鉴权、数据权限、密码策略与平滑升级、事务与日志）均由本人理解并可在答辩中解释调用链与设计取舍，不属于整包代做。
