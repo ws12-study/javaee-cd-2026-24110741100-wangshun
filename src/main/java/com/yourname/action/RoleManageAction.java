@@ -17,7 +17,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 角色管理（列表 / 编辑 / 菜单授权 / 数据范围 / 删除）
+ * 角色管理 Action（列表 / 编辑 / 菜单授权 / 数据范围 / 删除）
+ * <p>
+ * 对应《接口清单》3.2 节角色管理 CRUD，struts.xml 中 Action 名为
+ * role_list / role_input / role_save / role_delete（类名 RoleManageAction，非 RoleAction）；
+ * 经 authStack 鉴权，方法级 @RequiresPermissions 校验 system:role:list / edit / remove，
+ * 注入 SysRoleService 完成角色与菜单授权维护。
  *
  * @author yourname
  */

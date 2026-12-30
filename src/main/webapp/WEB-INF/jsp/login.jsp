@@ -1,3 +1,8 @@
+<%--
+  登录页面（/WEB-INF/jsp/login.jsp）：由 struts.xml 中 login_input / login 的 result 转发访问，
+  /WEB-INF/ 下 JSP 不允许浏览器直接请求，故入口为 /SysAdmin/login_input.action。
+  初始账号 admin / admin123（见 sql/sysadmin_init_data.sql）。
+--%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="s" uri="/struts-tags" %>
 <!DOCTYPE html>

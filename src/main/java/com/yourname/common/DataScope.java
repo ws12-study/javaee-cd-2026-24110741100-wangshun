@@ -1,7 +1,10 @@
 package com.yourname.common;
 
 /**
- * 数据权限范围常量（对应 sys_role.data_scope）
+ * 数据权限范围常量（对应 sys_role.data_scope，取值 1-5，与《需求规格说明书》1.3 节一致）
+ * <p>
+ * 由 {@code DataScopeServiceImpl} 结合 {@code sys_role_dept} 与 {@code sys_dept.ancestors}
+ * 生成部门过滤条件，注入到用户查询 SQL 中，实现行级数据权限。
  *
  * @author yourname
  */

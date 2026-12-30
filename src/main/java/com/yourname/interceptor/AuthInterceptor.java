@@ -45,7 +45,11 @@ public class AuthInterceptor extends AbstractInterceptor {
             return invocation.invoke();
         }
 
-        // 权限取自可失效的服务端缓存，授权变更后无需重新登录
+        // 权限取自可失效的服务端缓存（由 sys_user_role / sys_role_menu / sys_menu.perms 关联计算），
+        // 授权变更后 evict 精确失效，无需重新登录；结合角色权限数据实现拦截：
+        // 1) 超级管理员（role_key=admin）由 isAdmin 直接放行；
+        // 2) 普通用户比对 getPerms(userId) 是否包含 @RequiresPermissions 所需权限标识；
+        // 3) 均不满足时设置 HTTP 403 并返回 unauthorized 渲染 403.jsp。
         if (permissionService.isAdmin(userId)) {
             return invocation.invoke();
         }

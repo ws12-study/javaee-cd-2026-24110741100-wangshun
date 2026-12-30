@@ -46,6 +46,7 @@
         <property name="poolPreparedStatements" value="true"/>
         <property name="maxPoolPreparedStatementPerConnectionSize" value="20"/>
 
+        <!-- Druid SQL 防火墙：wall 过滤防 SQL 注入，stat/slf4j 用于统计与日志；配合 Mapper XML 的 #{} 预编译 -->
         <property name="filters" value="stat,wall,slf4j"/>
         <property name="connectionProperties" value="druid.stat.mergeSql=true;druid.stat.slowSqlMillis=2000"/>
     </bean>

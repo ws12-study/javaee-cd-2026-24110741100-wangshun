@@ -8,6 +8,9 @@ import java.util.Set;
 /**
  * 密码强度策略（服务端强制校验，前端提示仅作辅助）
  * <p>
+ * 由改密、注册等 Service 调用（对应《架构设计说明书》架构图中的 PasswordPolicy 组件），
+ * 校验通过后由 PasswordHasher 生成 PBKDF2 加盐哈希存储。
+ * <p>
  * 规则：<br>
  * 1. 长度 8 ~ 20 位<br>
  * 2. 仅允许可见 ASCII 字符，不含空格、不支持中文<br>

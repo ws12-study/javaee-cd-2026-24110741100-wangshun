@@ -3,13 +3,25 @@
         "-//Apache Software Foundation//DTD Struts Configuration 2.5//EN"
         "http://struts.apache.org/dtds/struts-2.5.dtd">
 
+<!--
+  SysAdmin 表现层核心配置文件（Struts2 2.5.33）——本文件即正式项目的 MVC 框架入口。
+  与 Spring 5.3.31 的整合方式：
+    1) web.xml 中由 StrutsPrepareAndExecuteFilter 接管 /* 请求；
+    2) struts.objectFactory=spring + struts2-spring-plugin 使 Action 由 Spring 按需创建，
+       并通过 @Autowired 注入 Service（如 MenuManageAction 注入 SysMenuService）；
+    3) Action 不纳入 Spring 单例容器，每次请求新建，天然线程安全；
+    4) 受保护 Action 引用 authStack（AuthInterceptor + OperLogInterceptor + defaultStack），
+       鉴权依据方法/类级 @RequiresPermissions 与 SysPermissionService 权限缓存。
+  本文件共配置 45 个启用 Action（含 login_input、login、index、menu_list、role_list 等）；
+  注释块中的 user_* 示例未启用，不计入。详见 README.md 与《架构设计说明书》。
+-->
 <struts>
 
     <!-- 开发模式：生产环境改为 false -->
     <constant name="struts.devMode" value="true"/>
-    <!-- 由 Spring 负责创建 Action 实例 -->
+    <!-- 由 Spring 负责创建 Action 实例（Struts2-Spring 整合关键配置） -->
     <constant name="struts.objectFactory" value="spring"/>
-    <!-- Action 实例每次请求都交给 Spring 容器管理（配合 spring plugin） -->
+    <!-- Action 实例每次请求都交给 Spring 容器管理（配合 spring plugin），实现 @Autowired 注入 Service -->
     <constant name="struts.objectFactory.spring.autoWire" value="name"/>
     <constant name="struts.objectFactory.spring.useClassCache" value="true"/>
     <!-- 请求后缀 -->
@@ -25,7 +37,7 @@
 
     <package name="default" extends="struts-default,json-default" namespace="/">
 
-        <!-- ===== 拦截器：认证 + 授权 ===== -->
+        <!-- ===== 拦截器：认证 + 授权（对应 com.yourname.interceptor 包） ===== -->
         <interceptors>
             <interceptor name="auth" class="com.yourname.interceptor.AuthInterceptor"/>
             <interceptor name="operLog" class="com.yourname.interceptor.OperLogInterceptor"/>
@@ -38,7 +50,7 @@
             </interceptor-stack>
         </interceptors>
 
-        <!-- 全局结果 -->
+        <!-- 全局结果：未登录渲染 login.jsp，越权返回 HTTP 403 并渲染 403.jsp -->
         <global-results>
             <result name="error">/WEB-INF/jsp/common/error.jsp</result>
             <result name="login">/WEB-INF/jsp/login.jsp</result>

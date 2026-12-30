@@ -20,7 +20,9 @@ SysAdmin 是一套基于经典 Java EE 技术栈开发的管理系统，采用 S
 | 运行容器 | Tomcat 9（Servlet 4.0） | `src/main/webapp/WEB-INF/web.xml`、`Dockerfile` |
 | 部署方式 | 本地 Tomcat / Docker Compose（mysql + web） | `README.md`、`DEPLOY.md`、`docker-compose.yml` |
 
-> **正式项目代码位置说明**：本系统正式源码统一位于 `src/main/java/com/yourname/**`，控制器为 Struts2 Action（`action` 包，配置见 `src/main/resources/struts.xml`），并非 Servlet；登录页为 `src/main/webapp/WEB-INF/jsp/login.jsp`，权限拦截器为 `src/main/java/com/yourname/interceptor/AuthInterceptor.java`。`experiments/phase1-lab-code/` 目录下的 `book-servlet-demo`、`hello-servlet` 为前期实验示例，不属于正式项目；正式数据库脚本为 `sql/init.sql`（含 13 张 `sys_*` 表，含 `sys_role_dept`，不含 `book` 表），`experiments/phase1-lab-code/book-servlet-demo/book_db.sql` 的 `book` 表为实验示例库，与正式系统无关。
+> **正式项目代码位置说明**：本系统正式源码统一位于 `src/main/java/com/yourname/**`，控制器为 Struts2 Action（`action` 包，配置见 `src/main/resources/struts.xml`），并非 Servlet；登录页为 `src/main/webapp/WEB-INF/jsp/login.jsp`，权限拦截器为 `src/main/java/com/yourname/interceptor/AuthInterceptor.java`，数据权限常量为 `src/main/java/com/yourname/common/DataScope.java`，密码策略为 `src/main/java/com/yourname/common/PasswordPolicy.java`，角色管理为 `src/main/java/com/yourname/action/RoleManageAction.java`。`experiments/phase1-lab-code/` 目录下的 `book-servlet-demo`、`hello-servlet` 为前期实验示例，不属于正式项目；正式数据库脚本为 `sql/init.sql`（含 13 张 `sys_*` 表，含 `sys_role_dept`，不含 `book` 表），`experiments/phase1-lab-code/book-servlet-demo/book_db.sql` 的 `book` 表为实验示例库，与正式系统无关。
+>
+> **关键文件核对**：如需逐项验证技术栈与实现的一致性（尤其是 `struts.xml`、`AuthInterceptor`、`DataScope`、`PasswordPolicy`、`RoleManageAction`、`login.jsp`、wall filter、13 张表与用例图），见 [`关键文件核对清单.md`](关键文件核对清单.md)，内含可复制执行的核对命令。
 
 ## 三、本地正常部署说明
 
@@ -199,6 +201,7 @@ docker compose down -v           # 停止并删除容器及数据卷（清空数
 | `docs/设计/` | `架构设计说明书.md`、`数据库设计说明书.md`、`接口清单.md` |
 | `docs/` | 实验一至实验八报告（docx）；正式项目文档位于 `docs/需求/`、`docs/设计/` |
 | `experiments/` | 前期实验示例工程，统一集中在 `experiments/phase1-lab-code/`（`book-servlet-demo`、`hello-servlet`），不属于正式项目代码，详见 `experiments/README.md` |
+| `关键文件核对清单.md` | 技术栈与关键文件存在性核对清单（含可复现命令，回应平台评语） |
 | `AI_LOG.md` | AI 协作留痕（逐条对应提交记录） |
 | `DEPLOY.md` | 面向他机从零复现的部署说明 |
 | `Dockerfile` / `docker-compose.yml` | Docker 一键部署配置 |

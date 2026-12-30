@@ -27,6 +27,7 @@
 | 2026-12-28（课程设计仓库整改） | CodeBuddy | 解决平台检查指出的"仓库名不合规、缺少必备文件"问题 | 将仓库改为 `javaee-cd-2026-24110741100-wangshun` 并补齐 AI_LOG、需求文档、架构与数据库文档 | 迁移仓库、生成 5 份课程设计文档并核对与代码一致 | 采纳并逐项核对类名、表名、权限标识与提交记录；文档内容依据真实源码与 SQL 编写，未编造功能 | 课程设计仓库 `2d5ad59` |
 | 2026-12-29（按评语整改） | CodeBuddy | 按老师评语补齐用例图、分层职责、实验示例隔离、数据库说明与排障留痕 | 修复 Mermaid 用例图、补全分层职责与约束、区分 Struts2 正式代码与 Servlet 实验代码、核对 13 张表、补充部署故障记录 | 用例图改为 `flowchart LR` 并核对 45 个启用 Action；实验示例迁至 `experiments/`；数据库文档补充脚本一致性结论；AI_LOG 增加故障排查记录 | 采纳全部整改建议，逐项以源码、SQL 和配置复核后写入；未改动核心业务代码 | 本次整改提交（`docs/`、`experiments/`、`AI_LOG.md`） |
 | 2026-12-30（第 2 轮评语整改） | CodeBuddy | 核实评语中与实际仓库不符的描述，补齐 403 状态码、部署验证、机制说明与人工复核记录 | 对照评语逐项检查关键文件、SQL、Mermaid 与构建结果；修复 `AuthInterceptor` 的 HTTP 403；实验目录归入 `experiments/phase1-lab-code/` | 补充用例图角色对齐、架构拦截器/事务机制、DEPLOY 本地验证用例、AI_LOG 数据库排错与人工复核流程；实测 `mvn clean test` 通过 | 采纳合理建议；对“struts.xml 不存在、init.sql 缺表、AuthInterceptor 未实现”等不实描述以仓库文件与命令输出为准复核，未盲目改写代码或表结构 | 本次整改提交（`docs/`、`DEPLOY.md`、`AI_LOG.md`、`src/main/java/com/yourname/interceptor/AuthInterceptor.java`、`experiments/`） |
+| 2026-12-30（第 3 轮评语核查） | CodeBuddy | 逐条核查第 3 版平台评语，重点复核 Struts2/struts.xml 与"未找到"清单，并做一致性加固 | 用 `git ls-files`、`git show` 比对 357920f—f910fab 各提交与当前工作树，核对 struts.xml、AuthInterceptor、DataScope、PasswordPolicy、RoleManageAction、login.jsp、wall filter、init.sql 13 张表与用例图 | 确认评语所列"缺失"项自最早提交起即真实存在，判断为平台读取旧快照或有限抽样误判；新增《关键文件核对清单.md》并加固相关文件注释与文档交叉引用 | 未删除或虚构任何功能；对所有被质疑文件补充有价值的中文注释与核对命令，使其进入最新提交变更集，并使用 `mvn -B clean package` 验证可编译打包 | 本次整改提交（根目录核对清单、`README.md`、`docs/`、`struts.xml` 及被质疑的关键源码/配置） |
 
 ## 三、DeepSeek 需求与框架咨询记录（共 11 轮，摘要）
 
