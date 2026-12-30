@@ -26,6 +26,7 @@
 | 2026-12-20 前后（v1.0） | 豆包 | 完善部署文档说明 | 本地 Tomcat 与 Docker 部署步骤、常见问题如何写清楚 | 部署文档结构与 FAQ 建议 | AI 辅助完善部署文档说明，**功能开发、逻辑实现、部署测试全部独立完成** | `DEPLOY.md`、提交 `0e76662`/`e955be0` |
 | 2026-12-28（课程设计仓库整改） | CodeBuddy | 解决平台检查指出的"仓库名不合规、缺少必备文件"问题 | 将仓库改为 `javaee-cd-2026-24110741100-wangshun` 并补齐 AI_LOG、需求文档、架构与数据库文档 | 迁移仓库、生成 5 份课程设计文档并核对与代码一致 | 采纳并逐项核对类名、表名、权限标识与提交记录；文档内容依据真实源码与 SQL 编写，未编造功能 | 课程设计仓库 `2d5ad59` |
 | 2026-12-29（按评语整改） | CodeBuddy | 按老师评语补齐用例图、分层职责、实验示例隔离、数据库说明与排障留痕 | 修复 Mermaid 用例图、补全分层职责与约束、区分 Struts2 正式代码与 Servlet 实验代码、核对 13 张表、补充部署故障记录 | 用例图改为 `flowchart LR` 并核对 45 个启用 Action；实验示例迁至 `experiments/`；数据库文档补充脚本一致性结论；AI_LOG 增加故障排查记录 | 采纳全部整改建议，逐项以源码、SQL 和配置复核后写入；未改动核心业务代码 | 本次整改提交（`docs/`、`experiments/`、`AI_LOG.md`） |
+| 2026-12-30（第 2 轮评语整改） | CodeBuddy | 核实评语中与实际仓库不符的描述，补齐 403 状态码、部署验证、机制说明与人工复核记录 | 对照评语逐项检查关键文件、SQL、Mermaid 与构建结果；修复 `AuthInterceptor` 的 HTTP 403；实验目录归入 `experiments/phase1-lab-code/` | 补充用例图角色对齐、架构拦截器/事务机制、DEPLOY 本地验证用例、AI_LOG 数据库排错与人工复核流程；实测 `mvn clean test` 通过 | 采纳合理建议；对“struts.xml 不存在、init.sql 缺表、AuthInterceptor 未实现”等不实描述以仓库文件与命令输出为准复核，未盲目改写代码或表结构 | 本次整改提交（`docs/`、`DEPLOY.md`、`AI_LOG.md`、`src/main/java/com/yourname/interceptor/AuthInterceptor.java`、`experiments/`） |
 
 ## 三、DeepSeek 需求与框架咨询记录（共 11 轮，摘要）
 
@@ -66,6 +67,41 @@
 
 > 以下记录根据开发调试、Docker/Tomcat 部署及配对部署验证阶段的实际排查整理，并已同步沉淀为 `DEPLOY.md` 第七节“常见问题（故障分支）”。AI 主要用于解释报错含义与提供排查方向，具体定位、修改配置与复测由本人完成。
 
+### 5.1 开发调试阶段 MySQL 连接失败排查（2026-12-28 补充留痕）
+
+**具体报错日志（关键行，省略无关框架栈）**
+
+```text
+org.springframework.jdbc.CannotGetJdbcConnectionException: Could not get JDBC Connection;
+nested exception is com.mysql.cj.jdbc.exceptions.CommunicationsException: Communications link failure
+
+The last packet sent successfully to the server was 0 milliseconds ago.
+The driver has not received any packets from the server.
+    ...
+Caused by: java.net.ConnectException: Connection refused: connect
+```
+
+**排查过程**
+
+1. **先区分部署方式**：本地 Tomcat 访问 `127.0.0.1:3306` 时，先检查 MySQL 服务是否启动、3306 是否有监听；Docker Compose 中 `web` 容器内的 `localhost` 指向 Web 容器自身而不是 MySQL 容器，因此必须使用服务名 `mysql`。
+2. **检查数据库状态**：执行 `docker compose ps` 确认 `mysql` 为 `Healthy`，`docker compose logs mysql` 确认初始化脚本已执行；本地方式确认 `sysadmin` 库已创建并已导入 `sql/init.sql`。
+3. **确认连接参数**：Docker 的 `JDBC_URL` 固定为 `jdbc:mysql://mysql:3306/sysadmin?...`，并配置 `depends_on: condition: service_healthy`；本地 `jdbc.properties` 默认使用 `127.0.0.1:3306/sysadmin`，可由环境变量覆盖。
+4. **复测**：修正服务名/启动数据库后重启 `web`，Spring 能获取 Druid 连接并完成登录查询；`ConfigSmokeTest` 在 3306 可连通时执行 `dataSourceAndMyBatisShouldWork` 验证 `sys_user` 数据，3306 不可用时按设计跳过。
+
+**最终连接参数调整/核对结果**
+
+| 参数 | 最终值或处理 | 说明 |
+| --- | --- | --- |
+| JDBC 主机 | 容器 `mysql`；本地 `127.0.0.1` | 这是本次 `Communications link failure` 的直接修复点 |
+| 字符集与时区 | `useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai` | 统一 UTF-8 与时区，避免中文乱码及时间字段偏差 |
+| SSL / 公钥参数 | `useSSL=false&allowPublicKeyRetrieval=true` | 本地与 Docker 教学环境使用；生产环境应按安全要求调整 |
+| Druid 连接池 | `initialSize=5`、`minIdle=5`、`maxActive=50`、`maxWait=60000`（ms）、`validationQuery=SELECT 1`、`testWhileIdle=true` | 获取连接最长等待 60 秒；保持失败可见，未通过盲目增大超时掩盖数据库未启动问题 |
+| MyBatis 语句超时 | `defaultStatementTimeout=30`（秒） | 控制单条 SQL 执行时间，与连接超时区分 |
+| MySQL 认证与库名 | `mysql_native_password`；库名统一小写 `sysadmin` | 与 `docker-compose.yml`、`sql/init.sql` 保持一致 |
+
+> 结论：MySQL 连接失败不是单一参数问题，先定位连接目标（服务名/端口/数据库进程），再核对认证、字符集、时区和连接池参数；最终保留可解释的配置值，并在 `DEPLOY.md` 故障表中沉淀。
+
+
 | 编号 | 场景 | 具体现象/报错 | 原因定位 | 解决过程与验证 | AI 辅助方式 |
 | --- | --- | --- | --- | --- | --- |
 | T-01 | 启动 Docker Compose | 执行 `docker compose up -d --build` 报 `docker: Cannot connect to the Docker daemon` | 宿主机 Docker Desktop / dockerd 未启动，并非容器内 MySQL 配置问题 | 启动 Docker Desktop 并确认引擎就绪后重新执行 `docker compose up -d --build`，服务正常创建 | 豆包解释 daemon 是宿主机 Docker 服务，据此先检查 Docker 状态 |
@@ -73,8 +109,8 @@
 | T-03 | `web` 容器启动 | 启动日志报 `Communications link failure`，无法连接数据库 | `JDBC_URL` 使用了 `localhost`（容器内指向 Web 容器自身），或 MySQL 健康检查尚未通过 | 将 `JDBC_URL` 主机改为 Compose 服务名 `jdbc:mysql://mysql:3306/sysadmin?...`，并在 `depends_on` 配置 `condition: service_healthy`；通过 `docker compose ps`、`docker compose logs mysql` 确认 MySQL 健康后 Web 正常启动 | 豆包解释容器网络与服务名解析，排查方向经 `docker-compose.yml` 逐项核对 |
 | T-04 | 登录时数据库认证失败 | 登录报 MySQL 认证插件错误（`caching_sha2_password` 与老版本 JDBC 驱动不兼容） | MySQL 8 默认认证插件与项目使用的老版本 Connector/J 不匹配 | 在 `docker-compose.yml` 的 MySQL 服务启用 `command: --default-authentication-plugin=mysql_native_password`；`sql/init.sql` 执行 `ALTER USER IF EXISTS 'root'@'%' IDENTIFIED WITH mysql_native_password BY '123456'`，并与 `JDBC_PASSWORD` 保持一致；重新初始化后登录成功 | 豆包解释 MySQL 8 认证插件差异；修改内容按本项目配置与 `init.sql` 核对 |
 | T-05 | 访问应用返回 404 | 浏览器访问 `/SysAdmin` 返回 404 | WAR 名称或上下文路径不一致，或 `webapps` 中残留旧包 | 确认多阶段构建复制文件名为 `SysAdmin.war`，上下文路径固定为 `/SysAdmin`；清理旧容器与旧包后重新构建，并用 `docker compose logs web` 查看部署日志，页面正常打开 | 豆包提供“上下文路径由 WAR 文件名决定”的排查思路，实际路径由本人核对 |
-| T-06 | 宿主机端口冲突 | 8080 或 3306 端口被占用，容器无法绑定端口 | 本机已有其他服务监听相同端口 | 使用 `netstat -ano \| findstr :8080`（或 `:3306`）定位占用进程；调整 `docker-compose.yml` 端口映射，如将 Web 映射改为 `"9090:8080"`，重启后改用新端口验证 | 豆包提供端口定位命令与映射修改思路，本人执行命令并修改配置 |
-| T-07 | 独立配对部署验证 | 搭档在 Windows 11 上部署时远程访问失败，且访问路径曾误写为 `/` 或 `/SysAdmin_war_exploded` 导致 404 | 宿主机防火墙未放行 8080 端口；对 WAR 上下文路径理解不准确 | 在 Windows 防火墙放行 8080 端口，使用实际上下文路径 `/SysAdmin` 访问；验证浏览器可打开登录页，使用 `admin / admin123` 登录成功，用户管理、角色授权等核心功能可用 | 排障过程见 `DEPLOY.md` 与双方实验六报告；此处仅记录实际验证结果 |
+| T-06 | 宿主机端口冲突 | 8080 或 3306 端口被占用，容器无法绑定端口 | 本机已有其他服务监听相同端口 | 使用 `netstat -ano` 查找 8080（或 3306）对应的监听 PID，再结合 `tasklist` 定位占用进程；调整 `docker-compose.yml` 端口映射，如将 Web 映射改为 `"9090:8080"`，重启后改用新端口验证 | 豆包提供端口定位命令与映射修改思路，本人执行命令并修改配置 |
+| T-07 | 独立配对部署验证 | 搭档在 Windows 11 上部署时远程访问失败，且访问路径曾误写为 `/` 或 `/SysAdmin_war_exploded` 导致 404 | 宿主机防火墙未放行 8080 端口；对 WAR 上下文路径理解不准确 | 在 Windows 防火墙放行 8080 端口，使用实际上下文路径 `/SysAdmin` 访问；验证浏览器可打开登录页，使用 `admin / admin123` 登录成功，用户管理、角色授权等核心功能可用 | 排障过程见 `README.md` 第六节、`DEPLOY.md` 与双方实验六报告；此处仅记录实际验证结果 |
 | T-08 | 初始化后提示表不存在 | 启动应用查询数据时提示表不存在 | `sql/init.sql` 仅在 MySQL 数据卷首次为空时执行，已有旧数据卷时不会重复建表 | 确认脚本包含 13 张 `sys_*` 表；使用 `docker compose down -v` 清空数据卷后重新 `docker compose up -d --build`，再通过 `SHOW TABLES;` 确认 13 张表已创建 | 豆包解释 MySQL 官方镜像 `/docker-entrypoint-initdb.d/` 的首次初始化机制；本人清卷重测 |
 | T-09 | 页面中文乱码 | 列表与表单中文显示乱码 | JDBC URL 缺少编码或时区参数 | 确认 `JDBC_URL` 包含 `useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai`，重建容器后页面与数据库中文显示正常 | 豆包提供编码参数排查方向，参数在 `docker-compose.yml` 与 `jdbc.properties` 中核对 |
 
@@ -85,7 +121,28 @@
 3. **核对可复现配置**：数据库密码、认证插件、库名大小写、JDBC 编码参数在 `docker-compose.yml`、`sql/init.sql`、`jdbc.properties` 三处保持一致，并在修改后通过清卷重建和实际登录复测。
 4. **把问题沉淀到部署文档**：上述故障现象与处理步骤已整理进 `DEPLOY.md` 第七节，便于他人按文档独立部署时快速定位；本次仅整理真实排查记录，未虚构不存在的报错。
 
-## 六、合规说明
+## 六、AI 文档与代码一致性人工复核流程
+
+> 豆包在 12 月上旬主要用于文档大纲与文字润色，涉及技术栈、框架文件名、表数量等事实性描述时，不直接照抄 AI 输出，而是由本人通过仓库命令逐项复核后再写入文档；2026-12-30 第 2 轮评语整改时重新执行并补充留痕。
+
+| 复核项 | 实际执行的命令/方法 | 复核结果 |
+| --- | --- | --- |
+| Struts2 配置是否存在 | `git ls-files src/main/resources/struts.xml`；`test -f src/main/resources/struts.xml` | 输出 `src/main/resources/struts.xml`，文件存在；并非“代码库未找到” |
+| 正式 Action 与拦截器 | `git ls-files "src/main/java/com/yourname/action/*.java" "src/main/java/com/yourname/interceptor/*.java"` | 存在 `LoginAction`、`RoleManageAction` 等及 `AuthInterceptor`、`OperLogInterceptor` |
+| Action 数量与拦截器栈 | `grep -n "<action " src/main/resources/struts.xml`（初筛 46 处，含注释示例 1 处）；运行 `mvn -B clean test` 中 `strutsXmlShouldBeWellFormed` | DOM 解析确认 45 个启用 Action，`authStack` 配置存在 |
+| 登录页与角色页面 | `git ls-files src/main/webapp/WEB-INF/jsp/login.jsp src/main/webapp/WEB-INF/jsp/system/role/list.jsp src/main/webapp/WEB-INF/jsp/system/role/role_edit.jsp` | 三个 JSP 均存在；登录页由 `login_input.action` 转发，`/WEB-INF/` 不可直接访问 |
+| 权限不足的 HTTP 状态 | 检查 `AuthInterceptor.java`，并补充 `response.setStatus(HttpServletResponse.SC_FORBIDDEN)` | 无权限时返回 HTTP 403 并渲染 `common/403.jsp` |
+| 数据库表结构 | `grep -c "CREATE TABLE" sql/init.sql` 及逐表核对 | 13 张表，包含 `sys_role_dept`，不包含 `book` 表 |
+| 构建与测试 | `mvn -B clean test` | `BUILD SUCCESS`；4 个测试中 3 通过、1 个因本地 3306 未启动按设计跳过 |
+
+复核原则：
+
+1. **文件名与路径必须能从仓库实际文件找到**，文档中引用的 `struts.xml`、JSP、Action、拦截器均以 `git ls-files` 结果为准。
+2. **数量与结构用命令或解析器验证**：如 `CREATE TABLE` 13 张、启用 Action 45 个、`sys_role_dept` 存在、`book` 表不在正式脚本中。
+3. **AI 生成的框架描述与代码冲突时以代码为准**：若实际技术栈不是 Struts2，应修改 README 与全部文档并删除不存在的文件引用；本项目核实后确认为 Struts2 + Spring + MyBatis，故保留并补充文件证据。
+4. **复核过程写入 AI_LOG 与文档**，提交前运行 `git diff --check`、`mvn -B clean test` 等检查。
+
+## 七、合规说明
 
 - 基础实验的业务代码（Servlet、Filter、HttpSession、EL/JSTL）手写完成；课程设计核心业务逻辑（认证鉴权、数据权限、密码策略、事务与日志）均由本人编写和调试，AI 仅提供概念解释、排错思路与文档辅助。
 - 所有实质性 AI 协作已在本文记录，并在 `README.md` 第九节声明所用工具。

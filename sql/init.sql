@@ -7,6 +7,8 @@
 --   1) 默认账号 admin / admin123（首次登录后系统自动重写为更强哈希）
 --   2) 库名、JDBC_URL、MYSQL_DATABASE 三处统一为小写 sysadmin
 --   3) 兼容老版本 MySQL JDBC 驱动（mysql_native_password 认证）
+--   4) 本脚本仅包含正式系统的 13 张 sys_* 表（含 sys_role_dept），
+--      不包含实验示例的 book_db / book 表（该示例已归档到 experiments/phase1-lab-code/）
 -- =============================================================
 
 -- 兼容老版本 MySQL JDBC 驱动：将 root 改为 mysql_native_password 认证

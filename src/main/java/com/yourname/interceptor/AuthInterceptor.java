@@ -3,12 +3,14 @@ package com.yourname.interceptor;
 import com.opensymphony.xwork2.ActionInvocation;
 import com.opensymphony.xwork2.ActionProxy;
 import com.opensymphony.xwork2.interceptor.AbstractInterceptor;
+import org.apache.struts2.ServletActionContext;
 import com.yourname.common.SessionKeys;
 import com.yourname.common.annotation.RequiresPermissions;
 import com.yourname.entity.SysUser;
 import com.yourname.service.SysPermissionService;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import javax.servlet.http.HttpServletResponse;
 import java.lang.reflect.Method;
 import java.util.Map;
 
@@ -16,7 +18,8 @@ import java.util.Map;
  * 认证 + 授权拦截器
  * <p>
  * 1. 未登录 -> 跳转登录页<br>
- * 2. 方法上有 {@link RequiresPermissions} -> 校验权限标识；超级管理员放行
+ * 2. 方法上有 {@link RequiresPermissions} -> 校验权限标识；超级管理员放行<br>
+ * 3. 已登录但缺少权限 -> 设置 HTTP 403 并渲染 403.jsp
  *
  * @author yourname
  */
@@ -48,6 +51,10 @@ public class AuthInterceptor extends AbstractInterceptor {
         }
         if (permissionService.getPerms(userId).contains(requiredPerms)) {
             return invocation.invoke();
+        }
+        HttpServletResponse response = ServletActionContext.getResponse();
+        if (response != null) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         }
         return "unauthorized";
     }
